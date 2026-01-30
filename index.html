@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>SandboxDT v1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#020617">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+:root {
+  --bg: #020617;
+  --card: #020617;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --accent: #38bdf8;
+  --accent2: #818cf8;
+  --border: rgba(148,163,184,0.35);
+  --danger: #f97373;
+  --success: #4ade80;
+}
+
+.light {
+  --bg: #e5e7eb;
+  --card: #f9fafb;
+  --text: #020617;
+  --muted: #6b7280;
+  --accent: #0ea5e9;
+  --accent2: #6366f1;
+  --border: rgba(15,23,42,0.15);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #1e293b 0, #020617 55%, #000 100%);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.app {
+  width: 100%;
+  max-width: 960px;
+  background: var(--card);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.9),
+    0 0 0 1px rgba(15, 23, 42, 0.9);
+  padding: 18px 20px 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.glow {
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+    radial-gradient(circle at 100% 0%, rgba(129, 140, 248, 0.12), transparent 55%);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.theme-toggle {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.4), rgba(56, 189, 248, 0.9));
+  color: #0b1120;
+  box-shadow:
+    0 10px 25px rgba(56, 189, 248, 0.45),
+    0 0 0 1px rgba(8, 47, 73, 0.9);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+}
+.theme-toggle:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow:
+    0 4px 12px rgba(56, 189, 248, 0.4),
+    0 0 0 1px rgba(8, 47, 73, 0.9);
+  filter: brightness(0.97);
+}
+
+.main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.card {
+  border-radius: 14px;
+  padding: 12px;
+  background:
+    radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.08), transparent 55%),
+    rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border);
+}
+
+.light .card {
+  background: #f9fafb;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text);
+  padding: 8px 9px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.light .textarea {
+  background: #ffffff;
+}
+.textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+}
+
+.tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.tool {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tool.active {
+  background: var(--accent2);
+  color: #f9fafb;
+  border-color: transparent;
+}
+
+.btn {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.4), rgba(56, 189, 248, 0.9));
+  color: #0b1120;
+  box-shadow:
+    0 10px 25px rgba(56, 189, 248, 0.45),
+    0 0 0 1px rgba(8, 47, 73, 0.9);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+  white-space: nowrap;
+}
+.btn:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    0 4px 12px rgba(56, 189, 248, 0.4),
+    0 0 0 1px rgba(8, 47, 73, 0.9);
+  filter: brightness(0.97);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border: 1px solid var(--border);
+}
+
+.controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.output {
+  margin-top: 6px;
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.4;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.light .output {
+  background: #ffffff;
+}
+
+.output.empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.stats {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stat-label {
+  color: #6b7280;
+}
+
+.analysis-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+
+.badge-positive {
+  border-color: var(--success);
+  color: var(--success);
+}
+.badge-negative {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.badge-neutral {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+canvas {
+  width: 100%;
+  height: 120px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border);
+}
+.light canvas {
+  background: #ffffff;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.tab {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab.active {
+  background: var(--accent);
+  color: #0b1120;
+  border-color: transparent;
+}
+
+.section {
+  display: none;
+}
+.section.active {
+  display: block;
+}
+
+.console {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.9);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  max-height: 120px;
+  overflow: auto;
+}
+.light .console {
+  background: #ffffff;
+}
+.console-line.error {
+  color: var(--danger);
+}
+.console-line.log {
+  color: var(--accent);
+}
+.console-line.result {
+  color: var(--success);
+}
+
+.small-input {
+  width: 60px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="glow"></div>
+
+  <div class="header">
+    <div class="title-block">
+      <div class="title">SandboxDT v1</div>
+      <div class="subtitle">Песочница текста, анализа, генерации и JS в одном файле</div>
+    </div>
+    <button class="theme-toggle" id="themeBtn">Тема</button>
+  </div>
+
+  <div class="main-layout">
+    <!-- Левая часть -->
+    <div class="card">
+      <div class="label">Текст</div>
+      <textarea id="input" class="textarea" placeholder="Напиши сюда текст, мысль, идею..."></textarea>
+
+      <div class="tools-row" id="modeTools">
+        <div class="tool active" data-mode="upper">Верхний регистр</div>
+        <div class="tool" data-mode="reverse">Реверс</div>
+        <div class="tool" data-mode="unique">Уникальные слова</div>
+        <div class="tool" data-mode="clean">Очистка пробелов</div>
+        <div class="tool" data-mode="shuffle">Перемешать слова</div>
+      </div>
+
+      <div class="controls-row">
+        <div class="hint">Выбери режим и нажми «Запустить» — результат появится справа и внизу.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="runBtn" class="btn">Запустить</button>
+          <button id="clearBtn" class="btn btn-secondary">Очистить</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div><span class="stat-label">Символов:</span> <span id="charCount">0</span></div>
+        <div><span class="stat-label">Слов:</span> <span id="wordCount">0</span></div>
+        <div><span class="stat-label">Уникальных слов:</span> <span id="uniqueCount">0</span></div>
+      </div>
+    </div>
+
+    <!-- Правая часть -->
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="transform">Трансформация</div>
+        <div class="tab" data-tab="analysis">Аналитика</div>
+        <div class="tab" data-tab="generate">Генерация</div>
+        <div class="tab" data-tab="playground">JS‑песочница</div>
+      </div>
+
+      <!-- Трансформация -->
+      <div class="section active" id="tab-transform">
+        <div class="label">Результат</div>
+        <div id="output" class="output empty">Здесь появится результат обработки текста.</div>
+      </div>
+
+      <!-- Аналитика -->
+      <div class="section" id="tab-analysis">
+        <div class="label">Аналитика текста</div>
+        <div class="analysis-row">
+          <div id="sentimentBadge" class="badge badge-neutral">Тон: нейтральный</div>
+          <div id="topWords">Топ слов: —</div>
+          <div id="lengthInfo">Предложения: —</div>
+        </div>
+        <div style="margin-top:8px;">
+          <canvas id="freqCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Генерация -->
+      <div class="section" id="tab-generate">
+        <div class="label">Генерация текста (Марков‑лайт)</div>
+        <div class="controls-row" style="margin-bottom:4px;">
+          <div class="hint">На основе твоего текста будет сгенерирован новый.</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;color:var(--muted);">Слов:</span>
+            <input id="genLength" class="small-input" type="number" min="5" max="200" value="40">
+            <button id="genBtn" class="btn btn-secondary">Сгенерировать</button>
+          </div>
+        </div>
+        <div id="genOutput" class="output empty">Сначала введи текст слева, потом жми «Сгенерировать».</div>
+      </div>
+
+      <!-- JS‑песочница -->
+      <div class="section" id="tab-playground">
+        <div class="label">JS‑песочница</div>
+        <textarea id="jsInput" class="textarea" style="min-height:80px;" placeholder="Пиши сюда JS‑код. console.log работает."></textarea>
+        <div class="controls-row" style="margin-top:4px;">
+          <div class="hint">Код выполняется в изолированной функции. Будь аккуратен.</div>
+          <button id="jsRunBtn" class="btn btn-secondary">Выполнить JS</button>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:var(--muted);">Консоль:</div>
+        <div id="console" class="console"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== ЭЛЕМЕНТЫ =====
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+const runBtn = document.getElementById('runBtn');
+const clearBtn = document.getElementById('clearBtn');
+const charCountEl = document.getElementById('charCount');
+const wordCountEl = document.getElementById('wordCount');
+const uniqueCountEl = document.getElementById('uniqueCount');
+const modeTools = document.getElementById('modeTools');
+const themeBtn = document.getElementById('themeBtn');
+
+const tabs = document.querySelectorAll('.tab');
+const sections = document.querySelectorAll('.section');
+
+const sentimentBadge = document.getElementById('sentimentBadge');
+const topWordsEl = document.getElementById('topWords');
+const lengthInfoEl = document.getElementById('lengthInfo');
+const freqCanvas = document.getElementById('freqCanvas');
+
+const genBtn = document.getElementById('genBtn');
+const genLengthEl = document.getElementById('genLength');
+const genOutputEl = document.getElementById('genOutput');
+
+const jsInputEl = document.getElementById('jsInput');
+const jsRunBtn = document.getElementById('jsRunBtn');
+const consoleEl = document.getElementById('console');
+
+let currentMode = 'upper';
+
+// ===== МОДУЛИ ОБРАБОТКИ ТЕКСТА =====
+const processors = {
+  upper: text => text.toUpperCase(),
+  reverse: text => text.split('').reverse().join(''),
+  unique: text => [...new Set(text.toLowerCase().split(/\s+/).filter(Boolean))].join(' '),
+  clean: text => text.replace(/\s+/g, ' ').trim(),
+  shuffle: text => {
+    const words = text.split(/\s+/).filter(Boolean);
+    for (let i = words.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [words[i], words[j]] = [words[j], words[i]];
+    }
+    return words.join(' ');
+  }
+};
+
+// ===== СТАТИСТИКА =====
+function updateStats(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  charCountEl.textContent = text.length;
+  wordCountEl.textContent = words.length;
+  uniqueCountEl.textContent = new Set(words.map(w => w.toLowerCase())).size;
+}
+
+// ===== ВЫБОР РЕЖИМА =====
+modeTools.addEventListener('click', e => {
+  const btn = e.target.closest('.tool');
+  if (!btn) return;
+  modeTools.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentMode = btn.dataset.mode;
+});
+
+// ===== ТРАНСФОРМАЦИЯ =====
+runBtn.addEventListener('click', () => {
+  const text = inputEl.value || '';
+  const fn = processors[currentMode];
+  const result = fn ? fn(text) : text;
+  outputEl.textContent = result || '(пусто)';
+  outputEl.classList.toggle('empty', !result);
+  updateStats(text);
+  runAnalysis(text);
+  drawFreq(text);
+});
+
+clearBtn.addEventListener('click', () => {
+  inputEl.value = '';
+  outputEl.textContent = 'Здесь появится результат обработки текста.';
+  outputEl.classList.add('empty');
+  genOutputEl.textContent = 'Сначала введи текст слева, потом жми «Сгенерировать».';
+  genOutputEl.classList.add('empty');
+  updateStats('');
+  runAnalysis('');
+  drawFreq('');
+  localStorage.removeItem('text');
+});
+
+// ===== ТЕМА =====
+themeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+});
+
+// ===== АВТОСОХРАНЕНИЕ =====
+inputEl.addEventListener('input', () => {
+  const text = inputEl.value || '';
+  localStorage.setItem('text', text);
+  updateStats(text);
+  runAnalysis(text);
+  drawFreq(text);
+});
+
+// ===== ВКЛАДКИ =====
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    const id = 'tab-' + tab.dataset.tab;
+    document.getElementById(id).classList.add('active');
+  });
+});
+
+// ===== ПСЕВДО‑AI АНАЛИТИКА =====
+const positiveWords = ['хорошо','отлично','супер','круто','рад','счастлив','люблю','нравится','классно','удовлетворен'];
+const negativeWords = ['плохо','ужасно','ненавижу','грусть','печаль','зло','злой','раздражен','разочарован','страх'];
+
+function runAnalysis(text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    sentimentBadge.textContent = 'Тон: нейтральный';
+    sentimentBadge.className = 'badge badge-neutral';
+    topWordsEl.textContent = 'Топ слов: —';
+    lengthInfoEl.textContent = 'Предложения: —';
+    return;
+  }
+
+  let pos = 0, neg = 0;
+  for (const w of words) {
+    if (positiveWords.includes(w)) pos++;
+    if (negativeWords.includes(w)) neg++;
+  }
+
+  let tone = 'нейтральный';
+  let cls = 'badge badge-neutral';
+  if (pos > neg && pos - neg > 1) {
+    tone = 'позитивный';
+    cls = 'badge badge-positive';
+  } else if (neg > pos && neg - pos > 1) {
+    tone = 'негативный';
+    cls = 'badge badge-negative';
+  }
+  sentimentBadge.textContent = `Тон: ${tone}`;
+  sentimentBadge.className = cls;
+
+  const freq = {};
+  for (const w of words) {
+    freq[w] = (freq[w] || 0) + 1;
+  }
+  const top = Object.entries(freq)
+    .sort((a,b) => b[1]-a[1])
+    .slice(0,5)
+    .map(([w,c]) => `${w} (${c})`);
+  topWordsEl.textContent = 'Топ слов: ' + (top.length ? top.join(', ') : '—');
+
+  const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+  lengthInfoEl.textContent = `Предложения: ${sentences.length || 0}`;
+}
+
+// ===== ВИЗУАЛИЗАЦИЯ ЧАСТОТЫ БУКВ =====
+function drawFreq(text) {
+  const ctx = freqCanvas.getContext('2d');
+  const w = freqCanvas.width = freqCanvas.clientWidth;
+  const h = freqCanvas.height = freqCanvas.clientHeight;
+
+  ctx.clearRect(0,0,w,h);
+
+  const letters = text.toLowerCase().replace(/[^a-zа-яё]/g,'').split('');
+  if (!letters.length) {
+    ctx.fillStyle = 'rgba(148,163,184,0.7)';
+    ctx.font = '11px system-ui';
+    ctx.fillText('Недостаточно данных для графика.', 10, h/2);
+    return;
+  }
+
+  const freq = {};
+  for (const ch of letters) freq[ch] = (freq[ch] || 0) + 1;
+  const entries = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const max = Math.max(...entries.map(e=>e[1]));
+  const barWidth = w / (entries.length * 1.5);
+
+  entries.forEach(([ch,count],i)=>{
+    const x = 10 + i * (barWidth * 1.4);
+    const barHeight = (count / max) * (h - 30);
+    const y = h - barHeight - 15;
+
+    const grad = ctx.createLinearGradient(x, y, x, y + barHeight);
+    grad.addColorStop(0, '#38bdf8');
+    grad.addColorStop(1, '#818cf8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, barWidth, barHeight);
+
+    ctx.fillStyle = 'rgba(148,163,184,0.9)';
+    ctx.font = '10px system-ui';
+    ctx.fillText(ch, x + barWidth/4, h - 4);
+  });
+}
+
+// ===== ГЕНЕРАЦИЯ ТЕКСТА (МАРКОВ‑ЛАЙТ) =====
+function buildMarkov(words) {
+  const map = {};
+  for (let i = 0; i < words.length - 1; i++) {
+    const w = words[i];
+    const next = words[i+1];
+    if (!map[w]) map[w] = [];
+    map[w].push(next);
+  }
+  return map;
+}
+
+function generateTextFromInput(text, length) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 3) return 'Слишком мало текста для генерации.';
+
+  const map = buildMarkov(words);
+  let current = words[Math.floor(Math.random()*words.length)];
+  const result = [current];
+
+  for (let i = 1; i < length; i++) {
+    const options = map[current] || words;
+    current = options[Math.floor(Math.random()*options.length)];
+    result.push(current);
+  }
+  return result.join(' ');
+}
+
+genBtn.addEventListener('click', () => {
+  const text = inputEl.value || '';
+  const len = Math.max(5, Math.min(200, parseInt(genLengthEl.value || '40', 10)));
+  genLengthEl.value = len;
+  if (!text.trim()) {
+    genOutputEl.textContent = 'Сначала введи текст слева.';
+    genOutputEl.classList.remove('empty');
+    return;
+  }
+  const generated = generateTextFromInput(text, len);
+  genOutputEl.textContent = generated;
+  genOutputEl.classList.toggle('empty', !generated.trim());
+});
+
+// ===== JS‑ПЕСОЧНИЦА =====
+function appendConsoleLine(type, msg) {
+  const div = document.createElement('div');
+  div.className = 'console-line ' + type;
+  div.textContent = msg;
+  consoleEl.appendChild(div);
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
+jsRunBtn.addEventListener('click', () => {
+  consoleEl.innerHTML = '';
+  const code = jsInputEl.value;
+  if (!code.trim()) {
+    appendConsoleLine('error', 'Нет кода для выполнения.');
+    return;
+  }
+
+  const sandboxConsole = {
+    log: (...args) => appendConsoleLine('log', 'log: ' + args.map(a=>String(a)).join(' ')),
+    error: (...args) => appendConsoleLine('error', 'error: ' + args.map(a=>String(a)).join(' '))
+  };
+
+  try {
+    const fn = new Function('console', `"use strict";\n${code}`);
+    const result = fn(sandboxConsole);
+    if (result !== undefined) {
+      appendConsoleLine('result', 'result: ' + String(result));
+    }
+  } catch (e) {
+    appendConsoleLine('error', 'Exception: ' + e.message);
+  }
+});
+
+// ===== ИНИЦИАЛИЗАЦИЯ + PWA =====
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('text');
+  if (saved) inputEl.value = saved;
+
+  const theme = localStorage.getItem('theme');
+  if (theme === 'light') document.body.classList.add('light');
+
+  updateStats(inputEl.value || '');
+  runAnalysis(inputEl.value || '');
+  drawFreq(inputEl.value || '');
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
